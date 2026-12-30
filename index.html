@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khana order agent</title>
+<style>
+:root{color-scheme:light dark;--brand:#c2185b}
+body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:auto;padding:16px}
+h1{color:var(--brand)}
+#log{height:55vh;overflow:auto;border:1px solid #8886;border-radius:12px;padding:8px}
+#log p{white-space:pre-wrap;margin:6px 0;padding:8px 10px;border:1px solid #8886;border-radius:10px}
+#log p.me{background:var(--brand);color:#fff;margin-left:40px}
+form{display:flex;gap:6px;margin-top:8px}
+input{flex:1;min-width:0}input,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #8886}
+button{background:var(--brand);color:#fff}
+#cart{white-space:pre-wrap}
+</style>
+<h1>Khana order agent</h1>
+<div id="log" aria-live="polite"></div>
+<form id="f"><input id="msg" placeholder="2 zinger aur 1 lassi" aria-label="Message" autocomplete="off"><button id="send">Bhejein</button></form>
+<h2>Cart</h2>
+<div id="cart">Cart khali hai.</div>
+<script>
+const $=id=>document.getElementById(id);
+function say(text,me){const p=document.createElement("p");p.textContent=text;if(me)p.className="me";$("log").append(p);$("log").scrollTop=1e9;return p}
+say("Assalam o alaikum! Kya khana pasand karenge?");
+$("f").onsubmit=async e=>{
+  e.preventDefault();
+  const text=$("msg").value.trim();
+  if(!text||$("send").disabled)return;
+  $("msg").value="";say(text,true);
+  const out=say("Soch raha hoon…");$("send").disabled=true;
+  try{
+    const res=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})});
+    if(!res.ok)throw Error();
+    const data=await res.json();
+    out.textContent=data.reply;
+    const lines=Object.entries(data.cart).map(([item,qty])=>`${qty} × ${item}`);
+    $("cart").textContent=lines.length?lines.join("\n")+`\nTotal: Rs ${data.total}`:"Cart khali hai.";
+  }catch{out.textContent="Server se jawab nahi mila. Check karein ke python app.py chal raha hai."}
+  $("send").disabled=false;
+};
+</script>
